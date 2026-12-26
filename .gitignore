@@ -20,6 +20,7 @@ screenshots/
 *.pem
 *.provisionprofile
 
-# Local AI context & internal docs (not for the public repo)
+# Local AI context & internal docs/assets (not for the public repo)
 CLAUDE.md
 docs/
+应用商店信息/
