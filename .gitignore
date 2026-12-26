@@ -20,5 +20,6 @@ screenshots/
 *.pem
 *.provisionprofile
 
-# Local AI context (not for the public repo)
+# Local AI context & internal docs (not for the public repo)
 CLAUDE.md
+docs/

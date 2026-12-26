@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/readme/icon.png" width="112" alt="WProxy app icon">
+  <img src="assets/readme/icon.png" width="112" alt="WProxy app icon">
   <h1>WProxy · 无极代理</h1>
   <p><strong>A native iOS &amp; iPadOS client for your own proxy server.</strong><br>
   连接你自己服务器的原生 iOS / iPadOS 代理客户端。</p>
@@ -37,10 +37,10 @@ You add your own VMess, VLESS, Trojan, Shadowsocks, or SOCKS5 server by pasting 
 ### Screenshots
 
 <p align="center">
-  <img src="docs/readme/en/01-home.jpg" width="220" alt="WProxy home screen">
-  <img src="docs/readme/en/02-nodes.jpg" width="220" alt="Node list">
-  <img src="docs/readme/en/03-routing.jpg" width="220" alt="Routing settings">
-  <img src="docs/readme/en/04-import.jpg" width="220" alt="Import a node">
+  <img src="assets/readme/en/01-home.jpg" width="220" alt="WProxy home screen">
+  <img src="assets/readme/en/02-nodes.jpg" width="220" alt="Node list">
+  <img src="assets/readme/en/03-routing.jpg" width="220" alt="Routing settings">
+  <img src="assets/readme/en/04-import.jpg" width="220" alt="Import a node">
 </p>
 
 ### Install
@@ -116,10 +116,10 @@ WProxy is a client only. You must provide and operate your own server or use a s
 ### 截图
 
 <p align="center">
-  <img src="docs/readme/zh-Hans/01-home.jpg" width="220" alt="无极代理首页">
-  <img src="docs/readme/zh-Hans/02-nodes.jpg" width="220" alt="节点列表">
-  <img src="docs/readme/zh-Hans/03-routing.jpg" width="220" alt="分流设置">
-  <img src="docs/readme/zh-Hans/04-import.jpg" width="220" alt="导入节点">
+  <img src="assets/readme/zh-Hans/01-home.jpg" width="220" alt="无极代理首页">
+  <img src="assets/readme/zh-Hans/02-nodes.jpg" width="220" alt="节点列表">
+  <img src="assets/readme/zh-Hans/03-routing.jpg" width="220" alt="分流设置">
+  <img src="assets/readme/zh-Hans/04-import.jpg" width="220" alt="导入节点">
 </p>
 
 ### 下载
