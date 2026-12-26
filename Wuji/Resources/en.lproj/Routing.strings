@@ -22,7 +22,7 @@
 
 "routing.dns.section" = "DNS";
 "routing.dns.doh" = "Remote DoH (through proxy)";
-"routing.dns.doh.subtitle" = "DNS-over-HTTPS through your node. Hides queries from the local network; country/region detection may be less accurate.";
+"routing.dns.doh.subtitle" = "DNS-over-HTTPS through your node. In Rule mode, bypassed regions resolve directly for faster local access.";
 "routing.dns.local" = "Local DNS (direct)";
-"routing.dns.local.subtitle" = "Resolve with 8.8.8.8 / 1.1.1.1 directly. More accurate country/region routing, but the local resolver can see your queries.";
+"routing.dns.local.subtitle" = "Resolve all domains directly without the proxy using regional public DNS. Faster routing, but visible to the local network.";
 "routing.dns.footnote" = "Changes while connected reconnect the tunnel automatically.";

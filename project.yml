@@ -43,7 +43,7 @@ targets:
         INFOPLIST_FILE: Wuji/Info.plist
         CODE_SIGN_ENTITLEMENTS: Wuji/Wuji.entitlements
         MARKETING_VERSION: "3.3.1"
-        CURRENT_PROJECT_VERSION: "2"
+        CURRENT_PROJECT_VERSION: "3"
         OTHER_LDFLAGS: "$(inherited) -lresolv"
         SWIFT_EMIT_LOC_STRINGS: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -70,7 +70,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.juejin.ios.wuji.tunnel-ext
         PRODUCT_NAME: WujiTunnel
         MARKETING_VERSION: "3.3.1"
-        CURRENT_PROJECT_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "3"
         OTHER_LDFLAGS: "$(inherited) -lresolv"
         INFOPLIST_FILE: WujiTunnel/Info.plist
         CODE_SIGN_ENTITLEMENTS: WujiTunnel/WujiTunnel.entitlements
@@ -109,8 +109,8 @@ targets:
         PRODUCT_NAME: Wuji
         INFOPLIST_FILE: WujiMac/Info-Wuji-macOS.plist
         CODE_SIGN_ENTITLEMENTS: WujiMac/Wuji-macOS.entitlements
-        MARKETING_VERSION: "3.3.1"
-        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
         MACOSX_DEPLOYMENT_TARGET: "26.0"
         ENABLE_HARDENED_RUNTIME: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -137,10 +137,10 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.juejin.ios.wuji.tunnel-ext
         PRODUCT_NAME: WujiTunnel
-        MARKETING_VERSION: "3.3.1"
+        MARKETING_VERSION: "1.0"
         # macOS app extensions must carry the same build number as the container
         # app (App Store validation rejects a mismatch).
-        CURRENT_PROJECT_VERSION: "2"
+        CURRENT_PROJECT_VERSION: "1"
         MACOSX_DEPLOYMENT_TARGET: "26.0"
         ENABLE_HARDENED_RUNTIME: YES
         INFOPLIST_FILE: WujiMac/Info-WujiTunnel-macOS.plist

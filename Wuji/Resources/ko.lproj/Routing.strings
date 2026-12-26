@@ -22,7 +22,7 @@
 
 "routing.dns.section" = "DNS";
 "routing.dns.doh" = "원격 DoH(프록시 경유)";
-"routing.dns.doh.subtitle" = "노드를 통한 DNS-over-HTTPS입니다. 로컬 네트워크에서 쿼리를 볼 수 없지만 국가/지역 판단이 덜 정확할 수 있습니다.";
+"routing.dns.doh.subtitle" = "노드를 통한 DNS-over-HTTPS입니다. 규칙 모드에서는 제외된 국가/지역을 직접 해석해 프라이버시와 로컬 속도를 모두 챙깁니다.";
 "routing.dns.local" = "로컬 DNS(직접)";
-"routing.dns.local.subtitle" = "8.8.8.8 / 1.1.1.1로 직접 확인합니다. 국가/지역 라우팅이 더 정확해지지만 로컬 리졸버가 쿼리를 볼 수 있습니다.";
+"routing.dns.local.subtitle" = "프록시를 거치지 않고 지역 공용 DNS로 모든 도메인을 직접 해석합니다. 더 빠르지만 로컬 네트워크에서 쿼리를 볼 수 있습니다.";
 "routing.dns.footnote" = "연결 중에 변경하면 터널이 자동으로 다시 연결됩니다.";

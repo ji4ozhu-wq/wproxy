@@ -22,7 +22,7 @@
 
 "routing.dns.section" = "DNS";
 "routing.dns.doh" = "遠端 DoH（經代理）";
-"routing.dns.doh.subtitle" = "透過節點使用 DoH 解析。區域網路看不到查詢，但國家/區域判斷可能較不準確。";
+"routing.dns.doh.subtitle" = "透過節點使用 DoH 解析。規則模式下已排除的國家/區域自動就近直連解析，兼顧隱私與速度。";
 "routing.dns.local" = "本機 DNS（不代理）";
-"routing.dns.local.subtitle" = "直接以 8.8.8.8 / 1.1.1.1 解析。分流較準確，但本機解析器能看到你的查詢內容。";
+"routing.dns.local.subtitle" = "所有網域不經代理直接透過公共 DNS 解析（依排除區域自動適配）。回應更快，但區域網路可見查詢內容。";
 "routing.dns.footnote" = "連線中修改會自動重新連線。";

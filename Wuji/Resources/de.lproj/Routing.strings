@@ -20,7 +20,7 @@
 "routing.globalMode.subtitle" = "Gesamten Datenverkehr durch deinen Knoten senden. Die Umgehungsregeln unten werden ignoriert.";
 "routing.dns.section" = "DNS";
 "routing.dns.doh" = "Entferntes DoH (über Proxy)";
-"routing.dns.doh.subtitle" = "DNS-over-HTTPS über deinen Knoten. Verbirgt Anfragen vor dem lokalen Netzwerk; die Erkennung von Ländern/Regionen kann ungenauer sein.";
+"routing.dns.doh.subtitle" = "DNS-over-HTTPS über deinen Knoten. Im Regelmodus werden ausgenommene Regionen direkt aufgelöst – für schnelleren lokalen Zugriff.";
 "routing.dns.local" = "Lokales DNS (direkt)";
-"routing.dns.local.subtitle" = "Direkt mit 8.8.8.8 / 1.1.1.1 auflösen. Genauere Weiterleitung nach Ländern/Regionen, aber der lokale Resolver kann deine Anfragen sehen.";
+"routing.dns.local.subtitle" = "Alle Domains direkt ohne Proxy über regionales öffentliches DNS auflösen. Schneller, aber für das lokale Netzwerk sichtbar.";
 "routing.dns.footnote" = "Änderungen während einer aktiven Verbindung stellen den Tunnel automatisch neu her.";

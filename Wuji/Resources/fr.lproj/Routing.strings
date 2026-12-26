@@ -22,7 +22,7 @@
 
 "routing.dns.section" = "DNS";
 "routing.dns.doh" = "DoH distant (via le proxy)";
-"routing.dns.doh.subtitle" = "DNS over HTTPS via votre nœud. Masque les requêtes au réseau local ; la détection des pays/régions peut être moins précise.";
+"routing.dns.doh.subtitle" = "DNS over HTTPS via votre nœud. En mode Règles, les régions exclues sont résolues directement pour un accès local plus rapide.";
 "routing.dns.local" = "DNS local (direct)";
-"routing.dns.local.subtitle" = "Résout directement avec 8.8.8.8 / 1.1.1.1. Routage par pays/régions plus précis, mais le résolveur local peut voir vos requêtes.";
+"routing.dns.local.subtitle" = "Résout tous les domaines directement sans le proxy via un DNS public régional. Plus rapide, mais visible par le réseau local.";
 "routing.dns.footnote" = "Les modifications effectuées pendant la connexion reconnectent automatiquement le tunnel.";

@@ -100,6 +100,15 @@ struct ValidationConfigMain {
             var localDNS = settings
             localDNS.dnsMode = .local
             write("dns-local", try XrayConfigBuilder.build(geoIPInput(vmessTCP, localDNS)))
+
+            var jpSettings = settings
+            jpSettings.bypassCountryCodes = ["JP"]
+            let jpInput = XrayBuildInput(profile: vmessTCP,
+                                         settings: jpSettings,
+                                         geoIPRuleTargets: ["ext:wuji-geoip-validate.dat:jp",
+                                                            "ext:wuji-geoip-validate.dat:private"],
+                                         geoIPAssetDirectory: assetDirectory.isEmpty ? nil : assetDirectory)
+            write("dns-split-jp", try XrayConfigBuilder.build(jpInput))
         } catch {
             FileHandle.standardError.write(Data("configuration generation failed: \(error)\n".utf8))
             exit(1)

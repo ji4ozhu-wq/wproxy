@@ -322,32 +322,105 @@ enum XrayConfigBuilder {
 
     // MARK: - DNS
 
-    /// Public DNS resolvers used by `.local` DNS mode; they answer from the local
-    /// network so country CDN IPs match the user's actual location.
+    /// Default public DNS resolvers for `.local` mode when China is not bypassed.
     static let localDNSServers = ["8.8.8.8", "1.1.1.1"]
-    /// Domestic resolvers used only for `geosite:cn` domains in remote-DoH mode.
-    /// Resolving Chinese sites from the proxy's location makes them return foreign
-    /// CDN IPs, which then get proxied and hit anti-proxy redirect pages.
+    /// Secondary global anycast resolvers used for direct `expectedIPs` lookups in
+    /// `.proxyDoH` mode when non-CN countries are bypassed. Distinct from 1.1.1.1 /
+    /// 8.8.8.8 so the proxied DoH endpoints stay pinned to `proxy` without conflict.
+    static let globalDirectDNSServers = ["8.8.4.4", "1.0.0.1"]
+    /// Domestic resolvers used when China (`CN`) is bypassed; they work reliably
+    /// across Chinese Wi-Fi and cellular carriers with accurate domestic CDN IPs.
     static let cnDNSServers = ["223.5.5.5", "119.29.29.29"]
+    /// Timeout (ms) for direct local DNS lookups before falling back to proxied DoH.
+    static let directDNSTimeoutMs = 2000
+
+    private static func effectiveBypassGeoIPTargets(_ input: XrayBuildInput) -> [String] {
+        guard input.settings.routingMode == .rule else { return [] }
+        return input.geoIPRuleTargets
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
+
+    /// Country-level GeoIP targets only (excludes `:private` LAN entries).
+    private static func bypassedCountryTargets(_ input: XrayBuildInput) -> [String] {
+        effectiveBypassGeoIPTargets(input).filter { !$0.lowercased().hasSuffix(":private") }
+    }
+
+    private static func isCountryBypassed(_ code: String, in input: XrayBuildInput) -> Bool {
+        guard input.settings.routingMode == .rule else { return false }
+        let upper = code.uppercased()
+        if input.settings.bypassCountryCodes.contains(where: { $0.uppercased() == upper }) {
+            return true
+        }
+        let suffix = ":\(code.lowercased())"
+        return effectiveBypassGeoIPTargets(input).contains { $0.lowercased().hasSuffix(suffix) }
+    }
+
+    /// Direct UDP DNS servers that must be routed via `direct`, or empty when all
+    /// DNS stays inside the proxy (Global mode or Rule mode without country bypass).
+    private static func activeDirectDNSServers(_ input: XrayBuildInput) -> [String] {
+        let cnBypassed = isCountryBypassed("CN", in: input)
+        switch input.settings.dnsMode {
+        case .local:
+            return cnBypassed ? cnDNSServers : localDNSServers
+        case .proxyDoH:
+            guard !bypassedCountryTargets(input).isEmpty else { return [] }
+            let proxiedIPs = Set(dnsUpstreamIPs(input))
+            let candidates = cnBypassed ? cnDNSServers : globalDirectDNSServers
+            return candidates.filter { !proxiedIPs.contains("\($0)/32") }
+        }
+    }
 
     private static func dnsConfiguration(_ input: XrayBuildInput) throws -> [String: Any] {
         let servers: [[String: Any]]
+        var disableFallbackIfMatch = false
+
         switch input.settings.dnsMode {
         case .proxyDoH:
             let upstreams = dnsUpstreamURLs(input)
             guard !upstreams.isEmpty else {
                 throw XrayBuildError.invalidDNS(input.dnsServer)
             }
-            // Chinese domains use domestic DNS (direct); everything else goes
-            // through the proxied DoH servers so blocked domains are not poisoned.
-            var combined: [[String: Any]] = cnDNSServers.map {
-                ["address": $0, "domains": ["geosite:cn"], "skipFallback": true]
+            let expectedIPs = effectiveBypassGeoIPTargets(input)
+            let directServers = activeDirectDNSServers(input)
+
+            if !directServers.isEmpty, !expectedIPs.isEmpty {
+                var combined: [[String: Any]] = []
+                // When CN is bypassed, send known overseas domains straight to
+                // proxied DoH so they never touch domestic resolvers or incur an
+                // extra local round-trip.
+                if isCountryBypassed("CN", in: input) {
+                    disableFallbackIfMatch = true
+                    combined.append(contentsOf: upstreams.map {
+                        [
+                            "address": $0,
+                            "domains": ["geosite:geolocation-!cn"],
+                            "skipFallback": true
+                        ]
+                    })
+                }
+                // Universal region-aware split DNS: try direct local DNS first and
+                // accept its answer only when the returned IP falls inside the
+                // user's bypassed countries/LAN (`expectedIPs`). Otherwise Xray
+                // discards the answer and falls through to proxied DoH below.
+                combined.append(contentsOf: directServers.map {
+                    [
+                        "address": $0,
+                        "expectedIPs": expectedIPs,
+                        "timeoutMs": directDNSTimeoutMs
+                    ]
+                })
+                combined.append(contentsOf: upstreams.map { ["address": $0] })
+                servers = combined
+            } else {
+                // Global mode or Rule mode without bypassed countries: 100% proxied
+                // DoH with zero local DNS leaks and automatic primary -> backup failover.
+                servers = upstreams.map { ["address": $0] }
             }
-            combined.append(contentsOf: upstreams.map { ["address": $0] })
-            servers = combined
         case .local:
-            servers = localDNSServers.map { ["address": $0] }
+            servers = activeDirectDNSServers(input).map { ["address": $0] }
         }
+
         var dns: [String: Any] = [
             "servers": servers,
             // IPv4-only answers match the IPv4-only tunnel/settings. See
@@ -355,7 +428,9 @@ enum XrayConfigBuilder {
             "queryStrategy": "UseIPv4",
             "tag": "dns"
         ]
-        dns["disableFallback"] = true
+        if disableFallbackIfMatch {
+            dns["disableFallbackIfMatch"] = true
+        }
         return dns
     }
 
@@ -417,8 +492,11 @@ enum XrayConfigBuilder {
         var rules: [[String: Any]] = []
 
         // 1. All DNS traffic captured from the tun is answered by the dns app.
+        //    Scoping to `tun-in` lets the internal `dns` module's own UDP/53 queries
+        //    hit the direct resolver rule below cleanly instead of re-entering dns-out.
         rules.append([
             "type": "field",
+            "inboundTag": [tunInboundTag],
             "port": "53",
             "outboundTag": dnsOutboundTag
         ])
@@ -433,20 +511,14 @@ enum XrayConfigBuilder {
                 "outboundTag": proxyOutboundTag
             ])
         }
-        if input.settings.dnsMode == .local {
-            // Local resolvers must answer directly; otherwise the catch-all below
-            // would send the DNS queries through the proxy and defeat the mode.
+        // Any active direct DNS resolvers (local mode, or region-aware split DNS
+        // when countries are bypassed) must answer directly so they bypass the
+        // proxy catch-all rule below.
+        let directDNSIPs = activeDirectDNSServers(input).map { "\($0)/32" }
+        if !directDNSIPs.isEmpty {
             rules.append([
                 "type": "field",
-                "ip": localDNSServers.map { "\($0)/32" },
-                "outboundTag": directOutboundTag
-            ])
-        } else {
-            // In remote-DoH mode the `geosite:cn` upstreams are domestic resolvers
-            // and must answer directly.
-            rules.append([
-                "type": "field",
-                "ip": cnDNSServers.map { "\($0)/32" },
+                "ip": directDNSIPs,
                 "outboundTag": directOutboundTag
             ])
         }
@@ -468,9 +540,7 @@ enum XrayConfigBuilder {
         //    when enabled) are matched by Xray at runtime from the per-connection
         //    geoip asset, so the config never grows with the size of the dataset.
         //    Global mode deliberately ignores it.
-        let bypass = input.settings.routingMode == .rule
-            ? input.geoIPRuleTargets.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-            : []
+        let bypass = effectiveBypassGeoIPTargets(input)
         if !bypass.isEmpty {
             rules.append([
                 "type": "field",

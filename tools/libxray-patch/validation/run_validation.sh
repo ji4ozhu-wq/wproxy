@@ -35,7 +35,7 @@ ASSET_DIR="$WORK/assets"
 rm -rf "$ASSET_DIR"
 mkdir -p "$ASSET_DIR"
 python3 "$HERE/extract_geoip_asset.py" \
-  "$ROOT/Wuji/Resources/geoip.dat.gz" "$ASSET_DIR/wuji-geoip-validate.dat" cn private
+  "$ROOT/Wuji/Resources/geoip.dat.gz" "$ASSET_DIR/wuji-geoip-validate.dat" cn jp private
 # The generated configs point xray.location.asset at this fixture directory (same
 # layout as the app's App Group); proxyDoH DNS resolves geosite:cn from it, so install
 # the bundled geosite.dat the same way the app's GeoIPUpdater does.

@@ -22,7 +22,7 @@
 
 "routing.dns.section" = "DNS";
 "routing.dns.doh" = "DoH từ xa (qua proxy)";
-"routing.dns.doh.subtitle" = "DNS-over-HTTPS qua nút của bạn. Ẩn truy vấn khỏi mạng cục bộ; phát hiện quốc gia/khu vực có thể kém chính xác hơn.";
+"routing.dns.doh.subtitle" = "DNS-over-HTTPS qua nút của bạn. Ở chế độ Quy tắc, các khu vực được loại trừ sẽ phân giải trực tiếp để truy cập cục bộ nhanh hơn.";
 "routing.dns.local" = "DNS cục bộ (trực tiếp)";
-"routing.dns.local.subtitle" = "Phân giải trực tiếp bằng 8.8.8.8 / 1.1.1.1. Định tuyến quốc gia/khu vực chính xác hơn, nhưng máy phân giải cục bộ có thể thấy truy vấn của bạn.";
+"routing.dns.local.subtitle" = "Phân giải trực tiếp mọi tên miền không qua proxy bằng DNS công cộng theo khu vực. Nhanh hơn nhưng mạng cục bộ có thể thấy truy vấn.";
 "routing.dns.footnote" = "Thay đổi khi đang kết nối sẽ tự động kết nối lại đường hầm.";

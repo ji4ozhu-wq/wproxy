@@ -225,12 +225,10 @@ final class EngineTests: XCTestCase {
         let root = try buildConfig(profile: baseProfile(proto: .vmess))
         let dns = try XCTUnwrap(root["dns"] as? [String: Any])
         let servers = try XCTUnwrap(dns["servers"] as? [[String: Any]])
-        XCTAssertEqual(servers.count, 4)
-        XCTAssertEqual(servers[0]["address"] as? String, "223.5.5.5")
-        XCTAssertEqual(servers[1]["address"] as? String, "119.29.29.29")
-        XCTAssertEqual(servers[2]["address"] as? String, "https://1.1.1.1/dns-query")
-        XCTAssertEqual(servers[3]["address"] as? String, "https://8.8.8.8/dns-query")
-        XCTAssertEqual(servers[0]["domains"] as? [String], ["geosite:cn"])
+        XCTAssertEqual(servers.count, 2)
+        XCTAssertEqual(servers[0]["address"] as? String, "https://1.1.1.1/dns-query")
+        XCTAssertEqual(servers[1]["address"] as? String, "https://8.8.8.8/dns-query")
+        XCTAssertNil(dns["disableFallback"], "Fallback between primary and secondary resolvers must stay enabled")
         XCTAssertEqual(dns["queryStrategy"] as? String, "UseIPv4")
 
         let tags = try outboundTags(root)
@@ -261,6 +259,7 @@ final class EngineTests: XCTestCase {
         let routing = try XCTUnwrap(root["routing"] as? [String: Any])
         XCTAssertEqual(routing["domainStrategy"] as? String, "AsIs")
         let rules = try XCTUnwrap(routing["rules"] as? [[String: Any]])
+        XCTAssertEqual(rules.first?["inboundTag"] as? [String], [XrayConfigBuilder.tunInboundTag])
         XCTAssertEqual(rules.first?["port"] as? String, "53")
         XCTAssertEqual(rules.first?["outboundTag"] as? String, "dns-out")
     }
@@ -468,8 +467,103 @@ final class EngineTests: XCTestCase {
         let dns = try XCTUnwrap(root["dns"] as? [String: Any])
         let serverAddresses = try XCTUnwrap((dns["servers"] as? [[String: Any]])?
             .compactMap { $0["address"] as? String })
-        XCTAssertEqual(serverAddresses, ["223.5.5.5", "119.29.29.29", "https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"])
+        XCTAssertEqual(serverAddresses, ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"])
+        XCTAssertNil(dns["disableFallback"])
         XCTAssertEqual(AppSettings.default.dnsMode, .proxyDoH)
+    }
+
+    func testProxyDoHWithBypassedCNUsesExpectedIPsAndGeositeFastPath() throws {
+        var settings = AppSettings.default
+        settings.routingMode = .rule
+        settings.bypassCountryCodes = ["CN"]
+        let targets = ["ext:wuji-geoip-test.dat:cn", "ext:wuji-geoip-test.dat:private"]
+        let input = XrayBuildInput(profile: baseProfile(proto: .vmess),
+                                   settings: settings,
+                                   geoIPRuleTargets: targets,
+                                   geoIPAssetDirectory: "/tmp/wuji-geoip-asset")
+        let root = try parse(XrayConfigBuilder.build(input))
+        let dns = try XCTUnwrap(root["dns"] as? [String: Any])
+        XCTAssertNil(dns["disableFallback"])
+        XCTAssertEqual(dns["disableFallbackIfMatch"] as? Bool, true)
+
+        let servers = try XCTUnwrap(dns["servers"] as? [[String: Any]])
+        XCTAssertEqual(servers.compactMap { $0["address"] as? String }, [
+            "https://1.1.1.1/dns-query",
+            "https://8.8.8.8/dns-query",
+            "223.5.5.5",
+            "119.29.29.29",
+            "https://1.1.1.1/dns-query",
+            "https://8.8.8.8/dns-query"
+        ])
+        XCTAssertEqual(servers[0]["domains"] as? [String], ["geosite:geolocation-!cn"])
+        XCTAssertEqual(servers[0]["skipFallback"] as? Bool, true)
+        XCTAssertEqual(servers[2]["expectedIPs"] as? [String], targets)
+        XCTAssertEqual(servers[2]["timeoutMs"] as? Int, XrayConfigBuilder.directDNSTimeoutMs)
+        XCTAssertNil(servers[2]["skipFallback"])
+        XCTAssertNil(servers[4]["domains"])
+        XCTAssertNil(servers[4]["skipFallback"])
+
+        let rules = try XCTUnwrap((try XCTUnwrap(root["routing"] as? [String: Any]))["rules"] as? [[String: Any]])
+        let directDNSRule = try XCTUnwrap(rules.first {
+            ($0["ip"] as? [String])?.contains("223.5.5.5/32") == true
+        })
+        XCTAssertEqual(directDNSRule["outboundTag"] as? String, "direct")
+    }
+
+    func testProxyDoHWithBypassedNonCNUsesGlobalDirectDNS() throws {
+        var settings = AppSettings.default
+        settings.routingMode = .rule
+        settings.bypassCountryCodes = ["JP"]
+        let targets = ["ext:wuji-geoip-test.dat:jp", "ext:wuji-geoip-test.dat:private"]
+        let input = XrayBuildInput(profile: baseProfile(proto: .vmess),
+                                   settings: settings,
+                                   geoIPRuleTargets: targets,
+                                   geoIPAssetDirectory: "/tmp/wuji-geoip-asset")
+        let root = try parse(XrayConfigBuilder.build(input))
+        let dns = try XCTUnwrap(root["dns"] as? [String: Any])
+        XCTAssertNil(dns["disableFallback"])
+        XCTAssertNil(dns["disableFallbackIfMatch"])
+
+        let servers = try XCTUnwrap(dns["servers"] as? [[String: Any]])
+        let addresses = servers.compactMap { $0["address"] as? String }
+        XCTAssertEqual(addresses, [
+            "8.8.4.4",
+            "1.0.0.1",
+            "https://1.1.1.1/dns-query",
+            "https://8.8.8.8/dns-query"
+        ])
+        XCTAssertFalse(addresses.contains("223.5.5.5"), "Non-CN users must never be routed to Chinese DNS")
+        XCTAssertEqual(servers[0]["expectedIPs"] as? [String], targets)
+        XCTAssertEqual(servers[1]["expectedIPs"] as? [String], targets)
+
+        let rules = try XCTUnwrap((try XCTUnwrap(root["routing"] as? [String: Any]))["rules"] as? [[String: Any]])
+        let directDNSRule = try XCTUnwrap(rules.first {
+            ($0["ip"] as? [String])?.contains("8.8.4.4/32") == true
+        })
+        XCTAssertEqual(directDNSRule["outboundTag"] as? String, "direct")
+        let proxyDNSRule = try XCTUnwrap(rules.first {
+            ($0["ip"] as? [String])?.contains("1.1.1.1/32") == true
+        })
+        XCTAssertEqual(proxyDNSRule["outboundTag"] as? String, "proxy")
+    }
+
+    func testGlobalModeNeverUsesDirectOrCNDNS() throws {
+        var settings = AppSettings.default
+        settings.routingMode = .global
+        settings.bypassCountryCodes = ["CN"]
+        let input = XrayBuildInput(profile: baseProfile(proto: .vmess),
+                                   settings: settings,
+                                   geoIPRuleTargets: ["ext:wuji-geoip-test.dat:cn"],
+                                   geoIPAssetDirectory: "/tmp/wuji-geoip-asset")
+        let root = try parse(XrayConfigBuilder.build(input))
+        let dns = try XCTUnwrap(root["dns"] as? [String: Any])
+        let addresses = try XCTUnwrap(dns["servers"] as? [[String: Any]])
+            .compactMap { $0["address"] as? String }
+        XCTAssertEqual(addresses, ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"])
+        let rules = try XCTUnwrap((try XCTUnwrap(root["routing"] as? [String: Any]))["rules"] as? [[String: Any]])
+        let allRuleIPs = rules.compactMap { $0["ip"] as? [String] }.flatMap { $0 }
+        XCTAssertFalse(allRuleIPs.contains("223.5.5.5/32"), "Global mode must not leak DNS to domestic resolvers")
+        XCTAssertFalse(allRuleIPs.contains("8.8.4.4/32"))
     }
 
     func testLocalDNSModeUsesDirectResolvers() throws {
@@ -478,6 +572,7 @@ final class EngineTests: XCTestCase {
         let input = XrayBuildInput(profile: baseProfile(proto: .vmess), settings: settings)
         let root = try parse(XrayConfigBuilder.build(input))
         let dns = try XCTUnwrap(root["dns"] as? [String: Any])
+        XCTAssertNil(dns["disableFallback"])
         let addresses = try XCTUnwrap(dns["servers"] as? [[String: Any]])
             .compactMap { $0["address"] as? String }
         XCTAssertEqual(addresses, ["8.8.8.8", "1.1.1.1"])
@@ -490,6 +585,23 @@ final class EngineTests: XCTestCase {
         let localPins = rules.filter { ($0["ip"] as? [String])?.contains("1.1.1.1/32") == true }
         XCTAssertFalse(localPins.contains { $0["outboundTag"] as? String == "proxy" },
                        "Local mode must not pin the DoH upstream through the proxy")
+
+        // When CN is bypassed in Local DNS mode, switch to domestic resolvers.
+        settings.bypassCountryCodes = ["CN"]
+        let cnInput = XrayBuildInput(profile: baseProfile(proto: .vmess),
+                                     settings: settings,
+                                     geoIPRuleTargets: ["ext:wuji-geoip-test.dat:cn"],
+                                     geoIPAssetDirectory: "/tmp/wuji-geoip-asset")
+        let cnRoot = try parse(XrayConfigBuilder.build(cnInput))
+        let cnDNS = try XCTUnwrap(cnRoot["dns"] as? [String: Any])
+        let cnAddresses = try XCTUnwrap(cnDNS["servers"] as? [[String: Any]])
+            .compactMap { $0["address"] as? String }
+        XCTAssertEqual(cnAddresses, ["223.5.5.5", "119.29.29.29"])
+        let cnRules = try XCTUnwrap((try XCTUnwrap(cnRoot["routing"] as? [String: Any]))["rules"] as? [[String: Any]])
+        let cnRule = try XCTUnwrap(cnRules.first {
+            ($0["ip"] as? [String])?.contains("223.5.5.5/32") == true
+        })
+        XCTAssertEqual(cnRule["outboundTag"] as? String, "direct")
     }
 
     private func buildConfig(profile: NodeProfile,

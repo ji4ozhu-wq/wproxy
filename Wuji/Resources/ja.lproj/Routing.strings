@@ -22,7 +22,7 @@
 
 "routing.dns.section" = "DNS";
 "routing.dns.doh" = "リモート DoH（プロキシ経由）";
-"routing.dns.doh.subtitle" = "ノード経由の DNS-over-HTTPS です。ローカルネットワークからクエリが見えなくなりますが、国/地域の判定精度が下がることがあります。";
+"routing.dns.doh.subtitle" = "ノード経由の DNS-over-HTTPS です。ルールモードでは除外した国/地域を直接解決し、プライバシーとローカル速度を両立します。";
 "routing.dns.local" = "ローカル DNS（直接）";
-"routing.dns.local.subtitle" = "8.8.8.8 / 1.1.1.1 で直接解決します。国/地域のルーティングがより正確になりますが、ローカルのリゾルバにクエリが見えます。";
+"routing.dns.local.subtitle" = "プロキシを使わず地域のパブリック DNS で直接解決します。高速ですが、ローカルネットワークからクエリが見えます。";
 "routing.dns.footnote" = "接続中の変更はトンネルを自動的に再接続します。";

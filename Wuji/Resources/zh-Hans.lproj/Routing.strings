@@ -22,7 +22,7 @@
 
 "routing.dns.section" = "DNS 处理";
 "routing.dns.doh" = "远程 DoH（经代理）";
-"routing.dns.doh.subtitle" = "通过节点的 DoH 解析。本地网络看不到查询，但区域判断可能不够准确。";
+"routing.dns.doh.subtitle" = "通过节点的 DoH 解析。规则模式下已排除区域自动就近直连解析，兼顾隐私与本地速度。";
 "routing.dns.local" = "本地 DNS（不代理）";
-"routing.dns.local.subtitle" = "直接使用 8.8.8.8 / 1.1.1.1 解析。分流更准确，但本地解析器能看到查询内容。";
+"routing.dns.local.subtitle" = "所有域名不经代理直接通过公共 DNS 解析（按排除区域自动适配）。响应更快，但本地网络可见查询内容。";
 "routing.dns.footnote" = "连接中修改会自动重连生效。";
